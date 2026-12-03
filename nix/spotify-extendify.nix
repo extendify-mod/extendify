@@ -6,16 +6,17 @@
   self,
   extendifyLib,
 }: let
+  inherit (stdenv.hostPlatform) isDarwin;
   exe =
-    if stdenv.isDarwin
+    if isDarwin
     then "Applications/Spotify.app/Contents/MacOS/Spotify"
     else "bin/spotify";
   preloadVar =
-    if stdenv.isDarwin
+    if isDarwin
     then "DYLD_INSERT_LIBRARIES"
     else "LD_PRELOAD";
   libName =
-    if stdenv.isDarwin
+    if isDarwin
     then "libextendify_native.dylib"
     else "libextendify_native.so";
 in
