@@ -62,6 +62,7 @@ unsafe extern "C" fn cef_initialize_hook(
     unsafe {
         (*settings).no_sandbox = 1;
         (*settings).command_line_args_disabled = 0;
+        (*app).on_before_command_line_processing = None
     }
 
     if let Some(func) = CEF_INITIALIZE_OG.lock().ok().and_then(|g| *g) {

@@ -4,37 +4,42 @@
   stdenv,
   makeWrapper,
   self,
-  lib,
-}:
-let
-  exe = if stdenv.isDarwin then "Applications/Spotify.app/Contents/MacOS/Spotify" else "bin/spotify";
-  preloadVar = if stdenv.isDarwin then "DYLD_INSERT_LIBRARIES" else "LD_PRELOAD";
+  extendifyLib,
+}: let
+  inherit (stdenv.hostPlatform) isDarwin;
+  exe =
+    if isDarwin
+    then "Applications/Spotify.app/Contents/MacOS/Spotify"
+    else "bin/spotify";
+  preloadVar =
+    if isDarwin
+    then "DYLD_INSERT_LIBRARIES"
+    else "LD_PRELOAD";
+  libName =
+    if isDarwin
+    then "libextendify_native.dylib"
+    else "libextendify_native.so";
 in
-symlinkJoin {
-  name = "spotify-extendify";
-  inherit (spotify) version;
+  symlinkJoin {
+    name = "spotify-extendify";
+    inherit (spotify) version;
 
-  paths = [
-    spotify
-    self.packages.${stdenv.hostPlatform.system}.extendify-native
-  ];
-
-  buildInputs = [ makeWrapper ];
-
-  postBuild = ''
-    wrapProgram $out/${exe} \
-      --set ${preloadVar} $out/lib/libextendify_native.so
-  '';
-
-  meta = {
-    mainProgram = "spotify";
-    description = spotify.meta.description + "(patched with Extendify)";
-    homepage = "https://github.com/extendify-mod/extendify";
-    license = lib.licenses.gpl3;
-    maintainers = [ lib.maintainers.fazzi ];
-    platforms = [
-      "x86_64-linux"
-      "aarch64-darwin"
+    paths = [
+      spotify
+      self.packages.${stdenv.hostPlatform.system}.extendify-native
     ];
-  };
-}
+
+    buildInputs = [makeWrapper];
+
+    postBuild = ''
+      wrapProgram $out/${exe} \
+        --set ${preloadVar} $out/lib/${libName}
+    '';
+
+    meta =
+      extendifyLib.meta
+      // {
+        mainProgram = "../${exe}";
+        description = spotify.meta.description + "(patched with Extendify)";
+      };
+  }
